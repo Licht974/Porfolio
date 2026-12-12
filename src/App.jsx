@@ -109,14 +109,14 @@ export default function App() {
           </div>
           <div className="project-grid">
             <ProjectWide
-              index="01"
+              index="picture 1"
               name="Certificate of Completion"
               description="Educational tour / Certificate"
               year="2026"
               onImageClick={() => openLightbox(["certificate.png"], 0, "")}
             />
             <ProjectPhoto
-              index="02"
+              index="picture 2"
               src="/assets/joshua-portrait.webp"
               alt="Team C faculty teacher"
               name="Team C Faculty Teacher"
@@ -126,7 +126,7 @@ export default function App() {
               onImageClick={() => openLightbox(["joshua-portrait.webp"], 0, "")}
             />
             <ProjectPhoto
-              index="03"
+              index="picture 3"
               src="/assets/joshua-tour.jpg"
               alt="Team C faculty teacher at the Cebu IT tour"
               name="Team C Faculty Teacher"
@@ -159,9 +159,9 @@ export default function App() {
             </div>
             <div className="day-tabs" role="tablist" aria-label="Photo journal days">
               {[
-                ["day1", "Day 01", "Nov 25"],
-                ["day2", "Day 02", "Nov 26"],
-                ["day3", "Day 03", "Nov 27"],
+                ["day1", "picture 1", "Nov 25"],
+                ["day2", "picture 2", "Nov 26"],
+                ["day3", "picture 3", "Nov 27"],
               ].map(([day, label, date]) => (
                 <button
                   key={day}
@@ -185,7 +185,7 @@ export default function App() {
                       loading="lazy"
                       onClick={() => openLightbox(pictures[activeDay], index)}
                     />
-                    <figcaption>Picture {String(index + 1).padStart(2, "0")}</figcaption>
+                    <figcaption>picture {index + 1}</figcaption>
                   </figure>
                 ))}
               </div>
