@@ -1,22 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 
 const solvedPuzzle = [1, 2, 3, 4, 5, 6, 7, 8, 0];
-const journalDays = [
-  ["day1", "picture 1", "Nov 25"],
-  ["day2", "picture 2", "Nov 26"],
-  ["day3", "picture 3", "Nov 27"],
-];
 const sidebarItems = [
-  { label: "Overview", href: "#home", icon: "overview" },
-  { label: "Skills & projects", href: "#skills", icon: "skills" },
-  { label: "Cebu journal", href: "#journal", icon: "journal" },
-  { label: "Curriculum vitae", href: "#about", icon: "cv" },
+  { label: "Dashboard", href: "#home", icon: "home" },
+  { label: "Skills & Projects", href: "#skills", icon: "skills" },
+  { label: "Cebu Gallery", href: "#journal", icon: "journal" },
+  { label: "Curriculum Vitae", href: "#about", icon: "profile" },
   { label: "Contact", href: "#contact", icon: "contact" },
 ];
 
 function SidebarIcon({ name }) {
   const paths = {
-    overview: (
+    home: (
       <>
         <path d="m3 10 9-7 9 7" />
         <path d="M5.5 9v11h13V9M9.5 20v-6h5v6" />
@@ -36,7 +31,7 @@ function SidebarIcon({ name }) {
         <path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H20M9 7h7M9 10h7" />
       </>
     ),
-    cv: (
+    profile: (
       <>
         <rect x="3" y="4" width="18" height="16" rx="2" />
         <circle cx="9" cy="10" r="2" />
@@ -87,10 +82,6 @@ function createPuzzleBoard() {
     previousEmpty = empty;
   }
 
-  if (board.every((tile, position) => tile === solvedPuzzle[position])) {
-    [board[7], board[8]] = [board[8], board[7]];
-  }
-
   return board;
 }
 
@@ -112,13 +103,9 @@ function readLeaderboard() {
 
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [isCompact, setIsCompact] = useState(() => window.matchMedia("(max-width: 760px)").matches);
   const [activeDay, setActiveDay] = useState("day1");
   const [pictures, setPictures] = useState({});
-  const [photoStatus, setPhotoStatus] = useState("loading");
   const [lightbox, setLightbox] = useState(null);
-  const [lightboxZoomed, setLightboxZoomed] = useState(false);
   const [gameOpen, setGameOpen] = useState(false);
   const [puzzleBoard, setPuzzleBoard] = useState(solvedPuzzle);
   const [puzzleMoves, setPuzzleMoves] = useState(0);
@@ -127,19 +114,20 @@ export default function App() {
   const [playerName, setPlayerName] = useState("PLAYER");
   const [leaderboard, setLeaderboard] = useState(readLeaderboard);
   const logoClicks = useRef(0);
-  const journalTabRefs = useRef({});
-  const lightboxRef = useRef(lightbox);
-  const lightboxDialogRef = useRef(null);
-  const gameDialogRef = useRef(null);
-  const modalOpen = Boolean(lightbox) || gameOpen;
-
-  lightboxRef.current = lightbox;
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 760px)");
-    const updateLayout = () => setIsCompact(mediaQuery.matches);
-    mediaQuery.addEventListener("change", updateLayout);
-    return () => mediaQuery.removeEventListener("change", updateLayout);
+    fetch("/assets/photos/manifest.json")
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load photo manifest");
+        return response.json();
+      })
+      .then((manifest) => {
+        const uniqueManifest = Object.fromEntries(
+          Object.entries(manifest).map(([day, files]) => [day, [...new Set(files)]]),
+        );
+        setPictures(uniqueManifest);
+      })
+      .catch((error) => console.error(error));
   }, []);
 
   useEffect(() => {
@@ -152,83 +140,22 @@ export default function App() {
   }, [menuOpen]);
 
   useEffect(() => {
-    let active = true;
-
-    fetch("/assets/photos/manifest.json")
-      .then((response) => {
-        if (!response.ok) throw new Error("Could not load photo manifest");
-        return response.json();
-      })
-      .then((manifest) => {
-        if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
-          throw new Error("Photo manifest must be an object");
-        }
-        for (const [day, files] of Object.entries(manifest)) {
-          if (!/^day\d+$/.test(day) || !Array.isArray(files)
-            || files.some((filename) => typeof filename !== "string"
-              || !filename || filename.includes("/") || filename.includes("\\"))) {
-            throw new Error(`Invalid photo list for ${day}`);
-          }
-        }
-        const uniqueManifest = Object.fromEntries(
-          Object.entries(manifest).map(([day, files]) => [day, [...new Set(files)]]),
-        );
-        if (active) {
-          setPictures(uniqueManifest);
-          setPhotoStatus("ready");
-        }
-      })
-      .catch((error) => {
-        console.error("Could not load photo manifest", error);
-        if (active) setPhotoStatus("error");
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!modalOpen) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    const previousFocus = document.activeElement;
+    if (!lightbox && !gameOpen) return undefined;
     document.body.style.overflow = "hidden";
-    const dialog = lightbox ? lightboxDialogRef.current : gameDialogRef.current;
-    const focusable = dialog?.querySelectorAll(
-      'button:not(:disabled), input:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
-    );
-    focusable?.[0]?.focus();
-
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         setLightbox(null);
         setGameOpen(false);
-        setLightboxZoomed(false);
       }
-      if (lightboxRef.current && event.key === "ArrowLeft") moveLightbox(-1);
-      if (lightboxRef.current && event.key === "ArrowRight") moveLightbox(1);
-      if (event.key === "Tab" && dialog) {
-        const dialogControls = dialog.querySelectorAll(
-          'button:not(:disabled), input:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
-        );
-        const firstControl = dialogControls[0];
-        const lastControl = dialogControls[dialogControls.length - 1];
-        if (event.shiftKey && document.activeElement === firstControl) {
-          event.preventDefault();
-          lastControl?.focus();
-        } else if (!event.shiftKey && document.activeElement === lastControl) {
-          event.preventDefault();
-          firstControl?.focus();
-        }
-      }
+      if (lightbox && event.key === "ArrowLeft") moveLightbox(-1);
+      if (lightbox && event.key === "ArrowRight") moveLightbox(1);
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = "";
       document.removeEventListener("keydown", handleKeyDown);
-      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
-  }, [modalOpen]);
+  }, [lightbox, gameOpen]);
 
   useEffect(() => {
     try {
@@ -239,7 +166,6 @@ export default function App() {
   }, [leaderboard]);
 
   function moveLightbox(direction) {
-    setLightboxZoomed(false);
     setLightbox((current) => {
       if (!current) return current;
       const nextIndex = (current.index + direction + current.files.length) % current.files.length;
@@ -248,31 +174,11 @@ export default function App() {
   }
 
   function openLightbox(files, index, directory = "photos") {
-    setLightboxZoomed(false);
     setLightbox({ files, index, directory });
-  }
-
-  function handleJournalTabKeyDown(event, index) {
-    let nextIndex;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (index + 1) % journalDays.length;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (index - 1 + journalDays.length) % journalDays.length;
-    else if (event.key === "Home") nextIndex = 0;
-    else if (event.key === "End") nextIndex = journalDays.length - 1;
-    else return;
-
-    event.preventDefault();
-    const nextDay = journalDays[nextIndex][0];
-    setActiveDay(nextDay);
-    journalTabRefs.current[nextDay]?.focus();
   }
 
   function closeMenu() {
     setMenuOpen(false);
-  }
-
-  function toggleSidebar() {
-    if (isCompact) setMenuOpen((open) => !open);
-    else setSidebarCollapsed((collapsed) => !collapsed);
   }
 
   function handleBrandClick(event) {
@@ -338,105 +244,86 @@ export default function App() {
     ["04", "Database-Driven Client Portal", "Created a Python and SQL-backed system for structured network inventory, metrics, and device logs."],
   ];
   return (
-    <div className={`portfolio-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
-      <a className="skip-link" href="#main-content">Skip to content</a>
-      <header className="portal-topbar">
-        <a
-          className="topbar-brand"
-          href="#top"
-          aria-label="Joshua Himaya portfolio home"
-          onClick={(event) => {
+    <>
+      <header className="nav-wrap">
+        <nav className="nav container" aria-label="Main navigation">
+          <a className="brand" href="#top" aria-label="Back to top" onClick={(event) => {
             closeMenu();
             handleBrandClick(event);
-          }}
-        >
-          <span className="topbar-monogram">JH</span>
-          <span>JOSHUA HIMAYA</span>
-        </a>
-        <button
-          className="menu-button"
-          type="button"
-          aria-label="Toggle sidebar navigation"
-          aria-expanded={isCompact ? menuOpen : !sidebarCollapsed}
-          aria-controls="portfolio-sidebar"
-          onClick={toggleSidebar}
-        >
-          <span></span><span></span><span></span>
-        </button>
-        <p className="topbar-context">PERSONAL PORTFOLIO <span>/</span> 2026</p>
-        <a className="topbar-action" href="#contact" onClick={closeMenu}>
-          Contact <span aria-hidden="true">↗</span>
-        </a>
-        <a className="topbar-avatar" href="#about" aria-label="View curriculum vitae" onClick={closeMenu}>JH</a>
+          }}>JOSHUA HIMAYA</a>
+          <button
+            className="menu-button"
+            type="button"
+            aria-label="Toggle sidebar navigation"
+            aria-expanded={menuOpen}
+            aria-controls="portfolio-sidebar"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span></span><span></span><span className="sr-only">Toggle sidebar navigation</span>
+          </button>
+          <div className={`nav-links ${menuOpen ? "open" : ""}`} id="nav-links">
+            <a href="#home" onClick={closeMenu}>Home</a>
+            <a href="#skills" onClick={closeMenu}>Skills</a>
+            <a href="#journal" onClick={closeMenu}>Cebu Gallery</a>
+            <a href="#about" onClick={closeMenu}>About</a>
+            <a href="#contact" onClick={closeMenu}>Contact</a>
+          </div>
+        </nav>
       </header>
 
-      <div className="portal-layout">
+      <div className="site-layout">
         <aside
-          className={`sidebar ${menuOpen ? "open" : ""}`}
+          className={`site-sidebar ${menuOpen ? "open" : ""}`}
           id="portfolio-sidebar"
           aria-label="Portfolio sidebar"
         >
-          <div className="sidebar-profile">
-            <div className="profile-avatar" aria-hidden="true">JH</div>
-            <strong>Joshua L. Himaya</strong>
+          <div className="site-sidebar-profile">
+            <div className="site-sidebar-avatar" aria-hidden="true">JH</div>
+            <strong>JOSHUA L. HIMAYA</strong>
             <span>BSIT · 2026</span>
           </div>
-          <p className="sidebar-section-label">Portfolio</p>
-          <nav className="sidebar-nav" aria-label="Portfolio sections">
+          <p className="site-sidebar-label">Portfolio</p>
+          <nav className="site-sidebar-nav" aria-label="Portfolio sections">
             {sidebarItems.map((item) => (
-              <a className="sidebar-link" href={item.href} key={item.href} onClick={closeMenu}>
-                <span className="sidebar-icon"><SidebarIcon name={item.icon} /></span>
+              <a className="site-sidebar-link" href={item.href} key={item.href} onClick={closeMenu}>
+                <span className="site-sidebar-icon"><SidebarIcon name={item.icon} /></span>
                 <span>{item.label}</span>
               </a>
             ))}
           </nav>
-          <div className="sidebar-footer">
-            <span>Davao City, Philippines</span>
-            <span>© 2026 Joshua</span>
-          </div>
+          <div className="site-sidebar-footer">Davao City, Philippines</div>
         </aside>
         {menuOpen && (
           <button
-            className="sidebar-backdrop"
+            className="site-sidebar-backdrop"
             type="button"
             aria-label="Close sidebar navigation"
             onClick={closeMenu}
           />
         )}
-
-        <div className="portal-content">
-          <section className="page-banner" id="top" aria-labelledby="page-title">
-            <div className="page-banner-copy">
-              <p>HOME <span>/</span> PORTFOLIO</p>
-              <h1 id="page-title">Joshua L. Himaya</h1>
-              <span>Network Engineer &amp; Software Developer</span>
-            </div>
-          </section>
-
-          <main className="page-main" id="main-content">
+        <div className="site-content">
+      <main id="top">
         <section className="hero container" id="home">
           <div className="hero-copy">
-            <p className="eyebrow reveal">Portfolio overview</p>
-            <h2 className="reveal">Cebu tour<br /><span>adventure.</span></h2>
+            <p className="eyebrow reveal">Network Engineer &amp; Software Developer</p>
+            <h1 className="reveal">Cebu tour<br /><span>adventure.</span></h1>
             <p className="hero-summary reveal">
               A memorable Cebu tour connecting us with innovative technology companies, real-world workplaces, and the people shaping the digital industry.
             </p>
             <a className="text-link reveal" href="#about">View my CV <span>↓</span></a>
           </div>
-          <aside className="hero-highlight">
-            <span className="highlight-kicker">Featured journal</span>
-            <strong>Three days in Cebu</strong>
-            <span>November 25 - 27</span>
-            <a href="#journal">Explore the gallery <span aria-hidden="true">↗</span></a>
-          </aside>
+          <div className="hero-art reveal" aria-label="Cebu tour experience">
+            <div className="art-frame">
+              <img src="/assets/hero.jpg" alt="Cebu tour and IT study tour experience" />
+              <p>DAVAO CITY, PHILIPPINES<br />PORTFOLIO / 2026</p>
+            </div>
+          </div>
         </section>
 
         <section className="marquee" aria-label="Visited companies">
           <div className="marquee-track">
             {[...marqueeItems, ...marqueeItems].map((item, index) => (
-              <span key={`${item}-${index}`} aria-hidden={index >= marqueeItems.length}>
-                {item}
-              </span>
+              <span key={`${item}-${index}`}>{item}</span>
             ))}
           </div>
         </section>
@@ -479,18 +366,19 @@ export default function App() {
               <aside className="journal-sidebar">
                 <p className="journal-sidebar-label">Journal days</p>
                 <div className="day-tabs" role="tablist" aria-label="Photo journal days">
-                  {journalDays.map(([day, label, date], index) => (
+                  {[
+                    ["day1", "picture 1", "Nov 25"],
+                    ["day2", "picture 2", "Nov 26"],
+                    ["day3", "picture 3", "Nov 27"],
+                  ].map(([day, label, date], index) => (
                     <button
                       key={day}
                       id={`journal-tab-${day}`}
                       className={`day-tab ${activeDay === day ? "active" : ""}`}
                       type="button"
                       role="tab"
-                      tabIndex={activeDay === day ? 0 : -1}
                       aria-controls="journal-day-panel"
                       aria-selected={activeDay === day}
-                      ref={(element) => { journalTabRefs.current[day] = element; }}
-                      onKeyDown={(event) => handleJournalTabKeyDown(event, index)}
                       onClick={() => setActiveDay(day)}
                     >
                       <span className="day-tab-index">0{index + 1}</span>
@@ -509,38 +397,19 @@ export default function App() {
                 aria-labelledby={`journal-tab-${activeDay}`}
                 tabIndex={0}
               >
-                {photoStatus === "loading" && (
-                  <p className="journal-status" role="status">Loading journal photos…</p>
-                )}
-                {photoStatus === "error" && (
-                  <p className="journal-status" role="alert">
-                    The journal photos could not be loaded. Please refresh the page to try again.
-                  </p>
-                )}
-                {photoStatus === "ready" && (pictures[activeDay] || []).length === 0 && (
-                  <p className="journal-status">No photos are available for this day yet.</p>
-                )}
-                {photoStatus === "ready" && (
-                  <div className="media-panel picture-panel active">
-                    {(pictures[activeDay] || []).map((filename, index) => (
-                      <figure className="picture-card" key={filename}>
-                        <button
-                          className="picture-trigger"
-                          type="button"
-                          aria-label={`View day ${activeDay.replace("day", "")}, picture ${index + 1}`}
-                          onClick={() => openLightbox(pictures[activeDay], index)}
-                        >
-                          <img
-                            src={`/assets/photos/${filename}`}
-                            alt={`Day ${activeDay.replace("day", "")}, picture ${index + 1}`}
-                            loading="lazy"
-                          />
-                        </button>
-                        <figcaption>picture {index + 1}</figcaption>
-                      </figure>
-                    ))}
-                  </div>
-                )}
+                <div className="media-panel picture-panel active">
+                  {(pictures[activeDay] || []).map((filename, index) => (
+                    <figure className="picture-card" key={filename}>
+                      <img
+                        src={`/assets/photos/${filename}`}
+                        alt={`Day ${activeDay.replace("day", "")} picture ${index + 1}`}
+                        loading="lazy"
+                        onClick={() => openLightbox(pictures[activeDay], index)}
+                      />
+                      <figcaption>picture {index + 1}</figcaption>
+                    </figure>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -608,24 +477,17 @@ export default function App() {
       </div>
 
       {lightbox && (
-        <div className="lightbox" ref={lightboxDialogRef} role="dialog" aria-modal="true" aria-label="Picture viewer" onClick={(event) => {
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label="Picture viewer" onClick={(event) => {
           if (event.target === event.currentTarget) setLightbox(null);
         }}>
           <button className="lightbox-close" type="button" aria-label="Close picture viewer" onClick={() => setLightbox(null)}>×</button>
           <button className="lightbox-arrow lightbox-prev" type="button" aria-label="Previous picture" onClick={() => moveLightbox(-1)}>‹</button>
           <div className="lightbox-stage">
-            <button
-              className="lightbox-image-button"
-              type="button"
-              aria-label={lightboxZoomed ? "Zoom out of picture" : "Zoom in on picture"}
-              onClick={() => setLightboxZoomed((zoomed) => !zoomed)}
-            >
-              <img
-                className={lightboxZoomed ? "zoomed" : ""}
-                src={`/assets/${lightbox.directory ? `${lightbox.directory}/` : ""}${lightbox.files[lightbox.index]}`}
-                alt={`Picture ${lightbox.index + 1}`}
-              />
-            </button>
+            <img
+              src={`/assets/${lightbox.directory ? `${lightbox.directory}/` : ""}${lightbox.files[lightbox.index]}`}
+              alt={`Picture ${lightbox.index + 1}`}
+              onClick={(event) => event.currentTarget.classList.toggle("zoomed")}
+            />
           </div>
           <button className="lightbox-arrow lightbox-next" type="button" aria-label="Next picture" onClick={() => moveLightbox(1)}>›</button>
           <p className="lightbox-count">{lightbox.index + 1} / {lightbox.files.length}</p>
@@ -635,7 +497,6 @@ export default function App() {
       {gameOpen && (
         <div
           className="secret-game-overlay"
-          ref={gameDialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="secret-game-title"
@@ -710,7 +571,7 @@ export default function App() {
           </section>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
