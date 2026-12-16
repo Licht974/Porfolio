@@ -178,7 +178,6 @@ export default function App() {
   const certifications = [
     "Cisco Certified Network Associate (CCNA) - Enterprise Networking",
     "Python Institute Certified Associate in Python Programming (PCAP)",
-    "Oracle Certified Associate, Java SE Programmer",
   ];
 
   return (
@@ -341,7 +340,7 @@ export default function App() {
                 </div>
                 <div>
                   <h3>Email</h3>
-                  <p>joshua.himaya@email.com</p>
+                  <p>joshua.himaya@hcdc.edu.ph</p>
                 </div>
               </section>
             </div>
