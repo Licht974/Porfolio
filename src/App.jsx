@@ -175,11 +175,6 @@ export default function App() {
     ["03", "Packet Analyzer Application", "Developed a cross-platform network utility for packet analysis and socket-based data transmission."],
     ["04", "Database-Driven Client Portal", "Created a Python and SQL-backed system for structured network inventory, metrics, and device logs."],
   ];
-  const certifications = [
-    "Cisco Certified Network Associate (CCNA) - Enterprise Networking",
-    "Python Institute Certified Associate in Python Programming (PCAP)",
-  ];
-
   return (
     <>
       <header className="nav-wrap">
@@ -326,12 +321,6 @@ export default function App() {
                   <span>Expected graduation: 2026</span>
                   <p>Focus: Enterprise Networking, Advanced Routing, Object-Oriented Programming, Systems Architecture</p>
                 </div>
-              </section>
-              <section className="cv-section">
-                <h3>Certifications &amp; training</h3>
-                <ul className="cv-list">
-                  {certifications.map((item) => <li key={item}>{item}</li>)}
-                </ul>
               </section>
               <section className="cv-section cv-contact-row">
                 <div>
