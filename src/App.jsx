@@ -1,10 +1,60 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const solvedPuzzle = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+
+function createPuzzleBoard() {
+  const board = [...solvedPuzzle];
+  let previousEmpty = -1;
+
+  for (let turn = 0; turn < 80; turn += 1) {
+    const empty = board.indexOf(0);
+    const row = Math.floor(empty / 3);
+    const column = empty % 3;
+    const movable = board
+      .map((_, index) => index)
+      .filter((index) => {
+        const nextRow = Math.floor(index / 3);
+        const nextColumn = index % 3;
+        return index !== previousEmpty
+          && Math.abs(row - nextRow) + Math.abs(column - nextColumn) === 1;
+      });
+    const tile = movable[Math.floor(Math.random() * movable.length)];
+    [board[empty], board[tile]] = [board[tile], board[empty]];
+    previousEmpty = empty;
+  }
+
+  return board;
+}
+
+function readLeaderboard() {
+  try {
+    const saved = window.localStorage.getItem("cebu-puzzle-leaderboard");
+    if (!saved) return [];
+    const entries = JSON.parse(saved);
+    if (!Array.isArray(entries)) throw new Error("Saved puzzle leaderboard is not a list");
+    return entries
+      .filter((entry) => entry && typeof entry.name === "string" && Number.isFinite(entry.score) && Number.isFinite(entry.moves))
+      .sort((a, b) => b.score - a.score || a.moves - b.moves)
+      .slice(0, 5);
+  } catch (error) {
+    console.error("Could not read puzzle leaderboard", error);
+    return [];
+  }
+}
 
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeDay, setActiveDay] = useState("day1");
   const [pictures, setPictures] = useState({});
   const [lightbox, setLightbox] = useState(null);
+  const [gameOpen, setGameOpen] = useState(false);
+  const [puzzleBoard, setPuzzleBoard] = useState(solvedPuzzle);
+  const [puzzleMoves, setPuzzleMoves] = useState(0);
+  const [puzzleStarted, setPuzzleStarted] = useState(false);
+  const [puzzleComplete, setPuzzleComplete] = useState(false);
+  const [playerName, setPlayerName] = useState("PLAYER");
+  const [leaderboard, setLeaderboard] = useState(readLeaderboard);
+  const logoClicks = useRef(0);
 
   useEffect(() => {
     fetch("/assets/photos/manifest.json")
@@ -22,19 +72,30 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!lightbox) return undefined;
+    if (!lightbox && !gameOpen) return undefined;
     document.body.style.overflow = "hidden";
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") setLightbox(null);
-      if (event.key === "ArrowLeft") moveLightbox(-1);
-      if (event.key === "ArrowRight") moveLightbox(1);
+      if (event.key === "Escape") {
+        setLightbox(null);
+        setGameOpen(false);
+      }
+      if (lightbox && event.key === "ArrowLeft") moveLightbox(-1);
+      if (lightbox && event.key === "ArrowRight") moveLightbox(1);
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = "";
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [lightbox]);
+  }, [lightbox, gameOpen]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("cebu-puzzle-leaderboard", JSON.stringify(leaderboard));
+    } catch (error) {
+      console.error("Could not save puzzle leaderboard", error);
+    }
+  }, [leaderboard]);
 
   function moveLightbox(direction) {
     setLightbox((current) => {
@@ -52,13 +113,82 @@ export default function App() {
     setMenuOpen(false);
   }
 
+  function handleBrandClick(event) {
+    logoClicks.current += 1;
+    if (logoClicks.current >= 5) {
+      event.preventDefault();
+      logoClicks.current = 0;
+      setPuzzleBoard(solvedPuzzle);
+      setPuzzleMoves(0);
+      setPuzzleStarted(false);
+      setPuzzleComplete(false);
+      setGameOpen(true);
+    }
+  }
+
+  function startPuzzle() {
+    setPuzzleBoard(createPuzzleBoard());
+    setPuzzleMoves(0);
+    setPuzzleComplete(false);
+    setPuzzleStarted(true);
+  }
+
+  function movePuzzleTile(index) {
+    if (!puzzleStarted || puzzleComplete) return;
+    const empty = puzzleBoard.indexOf(0);
+    const row = Math.floor(index / 3);
+    const column = index % 3;
+    const emptyRow = Math.floor(empty / 3);
+    const emptyColumn = empty % 3;
+    if (Math.abs(row - emptyRow) + Math.abs(column - emptyColumn) !== 1) return;
+
+    const nextBoard = [...puzzleBoard];
+    [nextBoard[index], nextBoard[empty]] = [nextBoard[empty], nextBoard[index]];
+    const nextMoves = puzzleMoves + 1;
+    setPuzzleBoard(nextBoard);
+    setPuzzleMoves(nextMoves);
+
+    if (nextBoard.every((tile, position) => tile === solvedPuzzle[position])) {
+      setPuzzleComplete(true);
+      const score = Math.max(0, 1000 - nextMoves * 10);
+      const result = {
+        name: playerName.trim().slice(0, 12) || "PLAYER",
+        score,
+        moves: nextMoves,
+      };
+      setLeaderboard((current) => [...current, result]
+        .sort((a, b) => b.score - a.score || a.moves - b.moves)
+        .slice(0, 5));
+    }
+  }
+
   const marqueeItems = ["Mario Soft", "Cube Works", "Rivan", "Mata Mata", "Sansan", "Pagasa Visayas Planetarium"];
+  const skills = [
+    { name: "Networking", detail: "OSPFv2, EIGRP, VLANs, routing, switching, subnetting" },
+    { name: "Programming", detail: "Python, Java, C++, scripting, OOP, automation" },
+    { name: "Systems & Tools", detail: "Linux, Windows, Git, GitHub, Docker, databases, CLI" },
+    { name: "Virtualization", detail: "Cisco IOS, EVE-NG, network simulation, troubleshooting" },
+  ];
+  const projects = [
+    ["01", "Enterprise Network Topology", "Designed and configured a multi-router OSPFv2 and EVE-NG topology with dynamic routing, VLSM, and access control lists."],
+    ["02", "Network Automation Scripting", "Built Python scripts with Netmiko and Paramiko to automate Cisco router configuration and backup tasks."],
+    ["03", "Packet Analyzer Application", "Developed a cross-platform network utility for packet analysis and socket-based data transmission."],
+    ["04", "Database-Driven Client Portal", "Created a Python and SQL-backed system for structured network inventory, metrics, and device logs."],
+  ];
+  const certifications = [
+    "Cisco Certified Network Associate (CCNA) - Enterprise Networking",
+    "Python Institute Certified Associate in Python Programming (PCAP)",
+    "Oracle Certified Associate, Java SE Programmer",
+  ];
 
   return (
     <>
       <header className="nav-wrap">
         <nav className="nav container" aria-label="Main navigation">
-          <a className="brand" href="#top" aria-label="Back to top" onClick={closeMenu}>JOSHUA HIMAYA</a>
+          <a className="brand" href="#top" aria-label="Back to top" onClick={(event) => {
+            closeMenu();
+            handleBrandClick(event);
+          }}>JOSHUA HIMAYA</a>
           <button
             className="menu-button"
             type="button"
@@ -69,8 +199,9 @@ export default function App() {
             <span></span><span></span><span className="sr-only">Toggle menu</span>
           </button>
           <div className={`nav-links ${menuOpen ? "open" : ""}`} id="nav-links">
-            <a href="#work" onClick={closeMenu}>Work</a>
-            <a href="#journal" onClick={closeMenu}>Journal</a>
+            <a href="#home" onClick={closeMenu}>Home</a>
+            <a href="#skills" onClick={closeMenu}>Skills</a>
+            <a href="#journal" onClick={closeMenu}>Cebu Gallery</a>
             <a href="#about" onClick={closeMenu}>About</a>
             <a href="#contact" onClick={closeMenu}>Contact</a>
           </div>
@@ -78,18 +209,19 @@ export default function App() {
       </header>
 
       <main id="top">
-        <section className="hero container">
+        <section className="hero container" id="home">
           <div className="hero-copy">
-            <p className="eyebrow reveal">Portfolio / 2026</p>
+            <p className="eyebrow reveal">Network Engineer &amp; Software Developer</p>
             <h1 className="reveal">Cebu tour<br /><span>adventure.</span></h1>
             <p className="hero-summary reveal">
-              Explore IT-related companies, innovative technologies, and real workplace experiences that prepare us for the digital industry.
+              A memorable Cebu tour connecting us with innovative technology companies, real-world workplaces, and the people shaping the digital industry.
             </p>
+            <a className="text-link reveal" href="#about">View my CV <span>↓</span></a>
           </div>
-          <div className="hero-art reveal" aria-label="Abstract monochrome composition">
+          <div className="hero-art reveal" aria-label="Cebu tour experience">
             <div className="art-frame">
               <img src="/assets/hero.jpg" alt="Cebu tour and IT study tour experience" />
-              <p>CEBU TOUR<br />IT INDUSTRIAL VISIT</p>
+              <p>DAVAO CITY, PHILIPPINES<br />PORTFOLIO / 2026</p>
             </div>
           </div>
         </section>
@@ -102,59 +234,38 @@ export default function App() {
           </div>
         </section>
 
-        <section className="work container" id="work">
+        <section className="skills-section container" id="skills">
           <div className="section-heading">
-            <p className="eyebrow">Selected work</p>
-            <p className="section-count">01 - 04</p>
+            <p className="eyebrow">Core skills</p>
+            <p className="section-count">Professional capabilities</p>
           </div>
-          <div className="project-grid">
-            <ProjectWide
-              index="picture 1"
-              name="Certificate of Completion"
-              description="Educational tour / Certificate"
-              year="2026"
-              onImageClick={() => openLightbox(["certificate.png"], 0, "")}
-            />
-            <ProjectPhoto
-              index="picture 2"
-              src="/assets/joshua-portrait.webp"
-              alt="Team C faculty teacher"
-              name="Team C Faculty Teacher"
-              description="Cebu IT Tour / Faculty"
-              year="2026"
-              imageClass="image-portrait"
-              onImageClick={() => openLightbox(["joshua-portrait.webp"], 0, "")}
-            />
-            <ProjectPhoto
-              index="picture 3"
-              src="/assets/joshua-tour.jpg"
-              alt="Team C faculty teacher at the Cebu IT tour"
-              name="Team C Faculty Teacher"
-              description="Cebu IT Tour / Faculty"
-              year="2026"
-              imageClass="image-tour"
-              onImageClick={() => openLightbox(["joshua-tour.jpg"], 0, "")}
-            />
-            <article className="project project-wide">
-              <button
-                className="project-image-trigger"
-                type="button"
-                aria-label="View Team C and Team D tour photo"
-                onClick={() => openLightbox(["team-c.jpg"], 0, "")}
-              >
-                <div className="project-image image-forma">
-                  <span className="project-index">04</span>
-                </div>
-              </button>
-              <ProjectMeta name="TEAM C &amp; TEAM D" description="Cebu IT tour" year="2026" />
-            </article>
+          <div className="skills-grid">
+            {skills.map((skill, index) => (
+              <article className="skill-card" key={skill.name}>
+                <span className="skill-number">0{index + 1}</span>
+                <h2>{skill.name}</h2>
+                <p>{skill.detail}</p>
+              </article>
+            ))}
+          </div>
+          <div className="project-heading">
+            <p className="eyebrow">Key projects</p>
+          </div>
+          <div className="project-list">
+            {projects.map(([number, name, description]) => (
+              <article className="project-row" key={name}>
+                <span>{number}</span>
+                <h3>{name}</h3>
+                <p>{description}</p>
+              </article>
+            ))}
           </div>
         </section>
 
         <section className="photo-journal" id="journal">
           <div className="container">
             <div className="section-heading journal-heading">
-              <p className="eyebrow">Photo journal</p>
+              <p className="eyebrow">Cebu Gallery</p>
               <p className="section-count">Three-day story</p>
             </div>
             <div className="day-tabs" role="tablist" aria-label="Photo journal days">
@@ -195,16 +306,44 @@ export default function App() {
 
         <section className="about" id="about">
           <div className="container about-grid">
-            <p className="eyebrow">About the tour</p>
-            <div className="about-copy">
-              <h2>We explored technology, industry, and innovation through real-world experiences.</h2>
-              <div className="about-details">
-                <p>Our Cebu IT tour connected students with leading technology companies and professionals. We gained practical insight into software development, digital operations, and the people behind today's technology.</p>
-                <div className="stats">
-                  <div><strong>3</strong><span>Days of experience</span></div>
-                  <div><strong>5</strong><span>Companies visited</span></div>
+            <aside className="cv-aside">
+              <p className="eyebrow">Curriculum Vitae</p>
+              <h2>JOSHUA<br />L. HIMAYA</h2>
+              <p className="cv-role">Network Engineer &amp;<br />Software Developer</p>
+              <button className="cv-print" type="button" onClick={() => window.print()}>
+                Print / Save PDF <span>↗</span>
+              </button>
+            </aside>
+            <div className="cv-main">
+              <section className="cv-section">
+                <h3>Professional summary</h3>
+                <p>Driven network engineer and software developer with deep expertise in enterprise network architecture, routing protocols, and multi-language software development. Skilled in designing, configuring, and troubleshooting complex networks using Cisco IOS and EVE-NG, with strong software engineering proficiency in Python, Java, and C++.</p>
+              </section>
+              <section className="cv-section">
+                <h3>Education</h3>
+                <div className="cv-entry">
+                  <strong>Bachelor of Science in Information Technology (BSIT)</strong>
+                  <span>University of Southeastern Philippines, Davao City</span>
+                  <span>Expected graduation: 2026</span>
+                  <p>Focus: Enterprise Networking, Advanced Routing, Object-Oriented Programming, Systems Architecture</p>
                 </div>
-              </div>
+              </section>
+              <section className="cv-section">
+                <h3>Certifications &amp; training</h3>
+                <ul className="cv-list">
+                  {certifications.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              </section>
+              <section className="cv-section cv-contact-row">
+                <div>
+                  <h3>Location</h3>
+                  <p>Davao City, Philippines</p>
+                </div>
+                <div>
+                  <h3>Email</h3>
+                  <p>joshua.himaya@email.com</p>
+                </div>
+              </section>
             </div>
           </div>
         </section>
@@ -248,44 +387,85 @@ export default function App() {
           <p className="lightbox-count">{lightbox.index + 1} / {lightbox.files.length}</p>
         </div>
       )}
+
+      {gameOpen && (
+        <div
+          className="secret-game-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="secret-game-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setGameOpen(false);
+            }
+          }}
+        >
+          <section className="secret-game">
+            <button
+              className="secret-game-close"
+              type="button"
+              aria-label="Close game"
+              onClick={() => setGameOpen(false)}
+            >×</button>
+            <p className="eyebrow">Secret area / 001</p>
+            <h2 id="secret-game-title">Cebu Pixel Puzzle</h2>
+            <p className="secret-game-intro">Slide the numbered tiles into order. Move a tile beside the empty space to shift it.</p>
+            <div className="puzzle-layout">
+              <div className="puzzle-play">
+                <div className="puzzle-stats" aria-live="polite">
+                  <span>Moves <strong>{puzzleMoves}</strong></span>
+                  <span>Score <strong>{Math.max(0, 1000 - puzzleMoves * 10)}</strong></span>
+                </div>
+                <div className="puzzle-board" role="group" aria-label="Sliding number puzzle">
+                  {puzzleBoard.map((tile, index) => (
+                    <button
+                      className={`puzzle-tile ${tile === 0 ? "puzzle-empty" : ""}`}
+                      key={index}
+                      type="button"
+                      disabled={!puzzleStarted || puzzleComplete || tile === 0}
+                      aria-label={tile === 0 ? "Empty space" : `Move tile ${tile}`}
+                      onClick={() => movePuzzleTile(index)}
+                    >
+                      {tile === 0 ? "" : tile}
+                    </button>
+                  ))}
+                </div>
+                <label className="player-name-label" htmlFor="puzzle-player-name">Player name</label>
+                <input
+                  className="player-name-input"
+                  id="puzzle-player-name"
+                  maxLength="12"
+                  value={playerName}
+                  onChange={(event) => setPlayerName(event.target.value.toUpperCase())}
+                />
+                <button className="game-start-button" type="button" onClick={startPuzzle}>
+                  {puzzleComplete ? "Play again" : puzzleStarted ? "Restart puzzle" : "Start puzzle"}
+                  <span>↗</span>
+                </button>
+                {puzzleComplete && <p className="game-result">Puzzle solved! Score: {Math.max(0, 1000 - puzzleMoves * 10)}</p>}
+              </div>
+              <aside className="puzzle-leaderboard" aria-label="Puzzle leaderboard">
+                <h3>Leaderboard <span>TOP 5</span></h3>
+                {leaderboard.length ? (
+                  <ol>
+                    {leaderboard.map((entry, index) => (
+                      <li key={`${entry.name}-${entry.score}-${entry.moves}-${index}`}>
+                        <span className="leader-rank">0{index + 1}</span>
+                        <span className="leader-name">{entry.name}</span>
+                        <span className="leader-score">{entry.score}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="leaderboard-empty">No scores yet.<br />Be the first to solve it!</p>
+                )}
+                <p className="leaderboard-note">Scores are saved on this device.</p>
+              </aside>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }
 
-function ProjectMeta({ name, description, year }) {
-  return (
-    <div className="project-meta">
-      <h2>{name}</h2>
-      <p>{description}</p>
-      <span>{year}</span>
-    </div>
-  );
-}
-
-function ProjectWide({ index, name, description, year, onImageClick }) {
-  return (
-    <article className="project project-wide">
-      <button className="project-image-trigger" type="button" aria-label={`Zoom in on ${name}`} onClick={onImageClick}>
-        <div className="project-image image-certificate">
-          <span className="project-index">{index}</span>
-          <img src="/assets/certificate.png" alt="Joshua L. Himaya Certificate of Completion" />
-        </div>
-      </button>
-      <ProjectMeta name={name} description={description} year={year} />
-    </article>
-  );
-}
-
-function ProjectPhoto({ index, src, alt, name, description, year, imageClass, onImageClick }) {
-  return (
-    <article className="project">
-      <button className="project-image-trigger" type="button" aria-label={`Zoom in on ${name}`} onClick={onImageClick}>
-        <div className={`project-image ${imageClass}`}>
-          <span className="project-index">{index}</span>
-          <img src={src} alt={alt} />
-        </div>
-      </button>
-      <ProjectMeta name={name} description={description} year={year} />
-    </article>
-  );
-}
