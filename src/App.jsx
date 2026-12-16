@@ -262,37 +262,54 @@ export default function App() {
               <p className="eyebrow">Cebu Gallery</p>
               <p className="section-count">Three-day story</p>
             </div>
-            <div className="day-tabs" role="tablist" aria-label="Photo journal days">
-              {[
-                ["day1", "picture 1", "Nov 25"],
-                ["day2", "picture 2", "Nov 26"],
-                ["day3", "picture 3", "Nov 27"],
-              ].map(([day, label, date]) => (
-                <button
-                  key={day}
-                  className={`day-tab ${activeDay === day ? "active" : ""}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeDay === day}
-                  onClick={() => setActiveDay(day)}
-                >
-                  {label} <span>{date}</span>
-                </button>
-              ))}
-            </div>
-            <div className="day-panel active" role="tabpanel">
-              <div className="media-panel picture-panel active">
-                {(pictures[activeDay] || []).map((filename, index) => (
-                  <figure className="picture-card" key={filename}>
-                    <img
-                      src={`/assets/photos/${filename}`}
-                      alt={`Day ${activeDay.replace("day", "")} picture ${index + 1}`}
-                      loading="lazy"
-                      onClick={() => openLightbox(pictures[activeDay], index)}
-                    />
-                    <figcaption>picture {index + 1}</figcaption>
-                  </figure>
-                ))}
+            <div className="journal-layout">
+              <aside className="journal-sidebar">
+                <p className="journal-sidebar-label">Journal days</p>
+                <div className="day-tabs" role="tablist" aria-label="Photo journal days">
+                  {[
+                    ["day1", "picture 1", "Nov 25"],
+                    ["day2", "picture 2", "Nov 26"],
+                    ["day3", "picture 3", "Nov 27"],
+                  ].map(([day, label, date], index) => (
+                    <button
+                      key={day}
+                      id={`journal-tab-${day}`}
+                      className={`day-tab ${activeDay === day ? "active" : ""}`}
+                      type="button"
+                      role="tab"
+                      aria-controls="journal-day-panel"
+                      aria-selected={activeDay === day}
+                      onClick={() => setActiveDay(day)}
+                    >
+                      <span className="day-tab-index">0{index + 1}</span>
+                      <span className="day-tab-copy">
+                        <strong>{label}</strong>
+                        <small>{date}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </aside>
+              <div
+                className="day-panel active"
+                id="journal-day-panel"
+                role="tabpanel"
+                aria-labelledby={`journal-tab-${activeDay}`}
+                tabIndex={0}
+              >
+                <div className="media-panel picture-panel active">
+                  {(pictures[activeDay] || []).map((filename, index) => (
+                    <figure className="picture-card" key={filename}>
+                      <img
+                        src={`/assets/photos/${filename}`}
+                        alt={`Day ${activeDay.replace("day", "")} picture ${index + 1}`}
+                        loading="lazy"
+                        onClick={() => openLightbox(pictures[activeDay], index)}
+                      />
+                      <figcaption>picture {index + 1}</figcaption>
+                    </figure>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

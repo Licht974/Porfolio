@@ -139,12 +139,21 @@ main section[id] { scroll-margin-top: 104px; }
 
 .photo-journal { background: linear-gradient(135deg, rgba(15, 31, 48, 0.94), rgba(18, 24, 45, 0.94)); border-block: 1px solid rgba(103, 232, 249, 0.12); padding: 110px 0 130px; }
 .journal-heading { margin-bottom: 28px; }
-.day-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--ink); margin-bottom: 36px; }
-.day-tab { border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); font: 600 18px "Manrope", sans-serif; text-align: left; padding: 22px 24px; cursor: pointer; }
-.day-tab:last-child { border-right: 0; }
-.day-tab span { display: block; margin-top: 5px; font: 10px "DM Mono", monospace; text-transform: uppercase; letter-spacing: .08em; }
-.day-tab.active { background: #1b2b3d; color: var(--paper); }
-.day-panel { display: none; }
+.journal-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+.journal-sidebar { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(5, 12, 21, .5); }
+.journal-sidebar-label { margin: 4px 10px 12px; color: #91a5b8; font: 10px "DM Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+.day-tabs { display: grid; gap: 5px; }
+.day-tab { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 12px 10px; border: 0; border-radius: 6px; background: transparent; color: #b6c4d2; text-align: left; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.day-tab:hover { background: rgba(142, 180, 214, .08); color: var(--ink); }
+.day-tab:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+.day-tab-index { display: grid; width: 32px; aspect-ratio: 1; place-items: center; border: 1px solid var(--line); border-radius: 6px; color: #91a5b8; font: 10px "DM Mono", monospace; }
+.day-tab-copy { display: grid; gap: 4px; }
+.day-tab-copy strong { font: 600 13px "Manrope", sans-serif; text-transform: capitalize; }
+.day-tab-copy small { color: #91a5b8; font: 9px "DM Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+.day-tab.active { background: #1b2b3d; color: var(--ink); box-shadow: inset 2px 0 var(--acid); }
+.day-tab.active .day-tab-index { border-color: rgba(103, 232, 249, .5); color: var(--acid); }
+.day-panel { min-width: 0; }
+.day-panel:focus { outline: none; }
 .day-panel.active { display: block; }
 .media-panel { display: none; }
 .media-panel.active { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -252,6 +261,7 @@ main section[id] { scroll-margin-top: 104px; }
   .project-wide .image-certificate { height: auto; aspect-ratio: 851 / 665; }
   .project-meta { grid-template-columns: 1fr auto; }
   .project-meta p { display: none; }
+  .journal-layout { grid-template-columns: 180px minmax(0, 1fr); gap: 18px; }
   .media-panel.active { grid-template-columns: repeat(2, 1fr); }
   .about-grid { grid-template-columns: 1fr; gap: 45px; }
   .about-details { grid-template-columns: 1fr; }
@@ -282,8 +292,15 @@ main section[id] { scroll-margin-top: 104px; }
   .bottle-front { transform: translateX(35px) rotate(4deg); }
   .bottle-back { transform: translateX(-65px) rotate(-8deg); }
   .photo-journal { padding: 80px 0 90px; }
-  .day-tabs { grid-template-columns: repeat(3, 1fr); }
-  .day-tab { padding: 16px 10px; font-size: 13px; }
+  .journal-layout { grid-template-columns: 1fr; gap: 20px; }
+  .journal-sidebar { padding: 10px; }
+  .journal-sidebar-label { margin-bottom: 8px; }
+  .day-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .day-tab { grid-template-columns: 1fr; justify-items: center; gap: 7px; padding: 10px 5px; text-align: center; }
+  .day-tab-index { width: 28px; }
+  .day-tab-copy { gap: 3px; }
+  .day-tab-copy strong { font-size: 11px; }
+  .day-tab-copy small { font-size: 8px; }
   .media-panel.active { grid-template-columns: 1fr; }
   .lightbox { grid-template-columns: 48px minmax(0, 1fr) 48px; padding-inline: 8px; }
   .lightbox-arrow { width: 40px; height: 40px; }
