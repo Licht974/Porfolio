@@ -303,7 +303,6 @@ export default function App() {
             <aside className="cv-aside">
               <p className="eyebrow">Curriculum Vitae</p>
               <h2>JOSHUA<br />L. HIMAYA</h2>
-              <p className="cv-role">Network Engineer &amp;<br />Software Developer</p>
               <button className="cv-print" type="button" onClick={() => window.print()}>
                 Print / Save PDF <span>↗</span>
               </button>
@@ -311,7 +310,7 @@ export default function App() {
             <div className="cv-main">
               <section className="cv-section">
                 <h3>Professional summary</h3>
-                <p>Driven network engineer and software developer with deep expertise in enterprise network architecture, routing protocols, and multi-language software development. Skilled in designing, configuring, and troubleshooting complex networks using Cisco IOS and EVE-NG, with strong software engineering proficiency in Python, Java, and C++.</p>
+                <p>IT graduate interested in software development and networking. Familiar with Python, Java, and C++.</p>
               </section>
               <section className="cv-section">
                 <h3>Education</h3>
