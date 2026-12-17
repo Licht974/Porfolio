@@ -1,65 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
 const solvedPuzzle = [1, 2, 3, 4, 5, 6, 7, 8, 0];
-const sidebarItems = [
-  { label: "Dashboard", href: "#home", icon: "home" },
-  { label: "Skills & Projects", href: "#skills", icon: "skills" },
-  { label: "Cebu Gallery", href: "#journal", icon: "journal" },
-  { label: "Curriculum Vitae", href: "#about", icon: "profile" },
-  { label: "Contact", href: "#contact", icon: "contact" },
+const journalSections = [
+  { id: "day1", label: "picture 1", date: "Nov 25", marker: "01" },
+  { id: "day2", label: "picture 2", date: "Nov 26", marker: "02" },
+  { id: "day3", label: "picture 3", date: "Nov 27", marker: "03" },
+  { id: "fieldNotes", label: "Field Notes", date: "Internship", marker: "N", isNotes: true },
 ];
-
-function SidebarIcon({ name }) {
-  const paths = {
-    home: (
-      <>
-        <path d="m3 10 9-7 9 7" />
-        <path d="M5.5 9v11h13V9M9.5 20v-6h5v6" />
-      </>
-    ),
-    skills: (
-      <>
-        <rect x="4" y="4" width="6" height="6" rx="1" />
-        <rect x="14" y="4" width="6" height="6" rx="1" />
-        <rect x="4" y="14" width="6" height="6" rx="1" />
-        <rect x="14" y="14" width="6" height="6" rx="1" />
-      </>
-    ),
-    journal: (
-      <>
-        <path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v18H7.5A2.5 2.5 0 0 1 5 17.5z" />
-        <path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H20M9 7h7M9 10h7" />
-      </>
-    ),
-    profile: (
-      <>
-        <rect x="3" y="4" width="18" height="16" rx="2" />
-        <circle cx="9" cy="10" r="2" />
-        <path d="M5.5 16a3.5 3.5 0 0 1 7 0M15 9h3M15 13h3M15 17h3" />
-      </>
-    ),
-    contact: (
-      <>
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="m4 7 8 6 8-6" />
-      </>
-    ),
-  };
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {paths[name]}
-    </svg>
-  );
-}
 
 function createPuzzleBoard() {
   const board = [...solvedPuzzle];
@@ -254,12 +201,12 @@ export default function App() {
           <button
             className="menu-button"
             type="button"
-            aria-label="Toggle sidebar navigation"
+            aria-label="Toggle navigation"
             aria-expanded={menuOpen}
-            aria-controls="portfolio-sidebar"
+            aria-controls="nav-links"
             onClick={() => setMenuOpen((open) => !open)}
           >
-            <span></span><span></span><span className="sr-only">Toggle sidebar navigation</span>
+            <span></span><span></span><span className="sr-only">Toggle navigation</span>
           </button>
           <div className={`nav-links ${menuOpen ? "open" : ""}`} id="nav-links">
             <a href="#home" onClick={closeMenu}>Home</a>
@@ -271,37 +218,6 @@ export default function App() {
         </nav>
       </header>
 
-      <div className="site-layout">
-        <aside
-          className={`site-sidebar ${menuOpen ? "open" : ""}`}
-          id="portfolio-sidebar"
-          aria-label="Portfolio sidebar"
-        >
-          <div className="site-sidebar-profile">
-            <div className="site-sidebar-avatar" aria-hidden="true">JH</div>
-            <strong>JOSHUA L. HIMAYA</strong>
-            <span>BSIT · 2026</span>
-          </div>
-          <p className="site-sidebar-label">Portfolio</p>
-          <nav className="site-sidebar-nav" aria-label="Portfolio sections">
-            {sidebarItems.map((item) => (
-              <a className="site-sidebar-link" href={item.href} key={item.href} onClick={closeMenu}>
-                <span className="site-sidebar-icon"><SidebarIcon name={item.icon} /></span>
-                <span>{item.label}</span>
-              </a>
-            ))}
-          </nav>
-          <div className="site-sidebar-footer">Davao City, Philippines</div>
-        </aside>
-        {menuOpen && (
-          <button
-            className="site-sidebar-backdrop"
-            type="button"
-            aria-label="Close sidebar navigation"
-            onClick={closeMenu}
-          />
-        )}
-        <div className="site-content">
       <main id="top">
         <section className="hero container" id="home">
           <div className="hero-copy">
@@ -360,28 +276,24 @@ export default function App() {
           <div className="container">
             <div className="section-heading journal-heading">
               <p className="eyebrow">Cebu Gallery</p>
-              <p className="section-count">Three-day story</p>
+              <p className="section-count">3 days + field notes</p>
             </div>
             <div className="journal-layout">
               <aside className="journal-sidebar">
-                <p className="journal-sidebar-label">Journal days</p>
-                <div className="day-tabs" role="tablist" aria-label="Photo journal days">
-                  {[
-                    ["day1", "picture 1", "Nov 25"],
-                    ["day2", "picture 2", "Nov 26"],
-                    ["day3", "picture 3", "Nov 27"],
-                  ].map(([day, label, date], index) => (
+                <p className="journal-sidebar-label">Journal sections</p>
+                <div className="day-tabs" role="tablist" aria-label="Photo journal sections">
+                  {journalSections.map(({ id: day, label, date, marker, isNotes }) => (
                     <button
                       key={day}
                       id={`journal-tab-${day}`}
-                      className={`day-tab ${activeDay === day ? "active" : ""}`}
+                      className={`day-tab ${activeDay === day ? "active" : ""} ${isNotes ? "notes-tab" : ""}`}
                       type="button"
                       role="tab"
                       aria-controls="journal-day-panel"
                       aria-selected={activeDay === day}
                       onClick={() => setActiveDay(day)}
                     >
-                      <span className="day-tab-index">0{index + 1}</span>
+                      <span className="day-tab-index">{marker}</span>
                       <span className="day-tab-copy">
                         <strong>{label}</strong>
                         <small>{date}</small>
@@ -402,11 +314,11 @@ export default function App() {
                     <figure className="picture-card" key={filename}>
                       <img
                         src={`/assets/photos/${filename}`}
-                        alt={`Day ${activeDay.replace("day", "")} picture ${index + 1}`}
+                        alt={activeDay === "fieldNotes" ? `Field note ${index + 1}` : `Day ${activeDay.replace("day", "")} picture ${index + 1}`}
                         loading="lazy"
                         onClick={() => openLightbox(pictures[activeDay], index)}
                       />
-                      <figcaption>picture {index + 1}</figcaption>
+                      <figcaption>{activeDay === "fieldNotes" ? `Field note ${index + 1}` : `picture ${index + 1}`}</figcaption>
                     </figure>
                   ))}
                 </div>
@@ -473,8 +385,6 @@ export default function App() {
           <a href="#top">Back to top ↑</a>
         </div>
       </footer>
-        </div>
-      </div>
 
       {lightbox && (
         <div className="lightbox" role="dialog" aria-modal="true" aria-label="Picture viewer" onClick={(event) => {
