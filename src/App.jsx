@@ -7,15 +7,6 @@ const journalSections = [
   { id: "day3", label: "picture 3", date: "Nov 27", marker: "03" },
   { id: "fieldNotes", label: "Field Notes", date: "Internship", marker: "N", isNotes: true },
 ];
-const fieldNoteNames = [
-  "Mario Soft",
-  "Cube Works",
-  "Rivan",
-  "Mata Mata",
-  "Sansan",
-  "Pagasa Visayas Planetarium",
-];
-
 function createPuzzleBoard() {
   const board = [...solvedPuzzle];
   let previousEmpty = -1;
@@ -124,16 +115,12 @@ export default function App() {
     setLightbox((current) => {
       if (!current) return current;
       const nextIndex = (current.index + direction + current.files.length) % current.files.length;
-      return {
-        ...current,
-        index: nextIndex,
-        title: current.title ? fieldNoteNames[nextIndex] || current.title : "",
-      };
+      return { ...current, index: nextIndex };
     });
   }
 
-  function openLightbox(files, index, directory = "photos", title = "") {
-    setLightbox({ files, index, directory, title });
+  function openLightbox(files, index, directory = "photos") {
+    setLightbox({ files, index, directory });
   }
 
   function closeMenu() {
@@ -326,16 +313,11 @@ export default function App() {
                     <figure className="picture-card" key={filename}>
                       <img
                         src={`/assets/photos/${filename}`}
-                        alt={activeDay === "fieldNotes" ? fieldNoteNames[index] : `Day ${activeDay.replace("day", "")} picture ${index + 1}`}
+                        alt={activeDay === "fieldNotes" ? `Field note ${index + 1}` : `Day ${activeDay.replace("day", "")} picture ${index + 1}`}
                         loading="lazy"
-                        onClick={() => openLightbox(
-                          pictures[activeDay],
-                          index,
-                          "photos",
-                          activeDay === "fieldNotes" ? fieldNoteNames[index] : "",
-                        )}
+                        onClick={() => openLightbox(pictures[activeDay], index)}
                       />
-                      <figcaption>{activeDay === "fieldNotes" ? fieldNoteNames[index] : `picture ${index + 1}`}</figcaption>
+                      <figcaption>{activeDay === "fieldNotes" ? `Field note ${index + 1}` : `picture ${index + 1}`}</figcaption>
                     </figure>
                   ))}
                 </div>
@@ -412,14 +394,12 @@ export default function App() {
           <div className="lightbox-stage">
             <img
               src={`/assets/${lightbox.directory ? `${lightbox.directory}/` : ""}${lightbox.files[lightbox.index]}`}
-              alt={lightbox.title || `Picture ${lightbox.index + 1}`}
+              alt={`Picture ${lightbox.index + 1}`}
               onClick={(event) => event.currentTarget.classList.toggle("zoomed")}
             />
           </div>
           <button className="lightbox-arrow lightbox-next" type="button" aria-label="Next picture" onClick={() => moveLightbox(1)}>›</button>
-          <p className="lightbox-count">
-            {lightbox.title ? `${lightbox.title} - ` : ""}{lightbox.index + 1} / {lightbox.files.length}
-          </p>
+          <p className="lightbox-count">{lightbox.index + 1} / {lightbox.files.length}</p>
         </div>
       )}
 
