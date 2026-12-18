@@ -196,7 +196,7 @@ export default function App() {
           <a className="brand" href="#top" aria-label="Back to top" onClick={(event) => {
             closeMenu();
             handleBrandClick(event);
-          }}>JOSHUA HIMAYA</a>
+          }}>JOSHUA L. HIMAYA</a>
           <button
             className="menu-button"
             type="button"
